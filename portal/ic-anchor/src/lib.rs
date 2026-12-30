@@ -169,15 +169,38 @@ pub extern "C" fn authorize() {
     }
     append(payload, true)
 }
+// Three independent clocks in previously unused header bytes 16..31.
+// Seconds fit in five bytes throughout the IC's u64 nanosecond range.
+// Bind the publisher lane to the caller, never to user-supplied arguments.
+fn admission(auth: bool, now: u64) -> Option<(u64, u64)> {
+    // 4iqnt-ayaaa-aaaag-azmza-cai
+    const WORKER: [u8; 10] = [0, 0, 0, 0, 0, 192, 203, 50, 1, 1];
+    let mut caller = [0u8; 10];
+    if !auth && unsafe { msg_caller_size() } == 10 {
+        unsafe { msg_caller_copy(caller.as_mut_ptr() as _, 0, 10) };
+    }
+    let (at, burst) = if auth {
+        (21, 2)
+    } else if caller == WORKER {
+        (26, 1)
+    } else {
+        (16, 4)
+    };
+    let second = now / 1_000_000_000;
+    let mut b = [0u8; 8];
+    b[..5].copy_from_slice(&load::<5>(at));
+    let next = u64::from_le_bytes(b).max(second);
+    (next < second + burst).then_some((at, next + 1))
+}
 fn append(root: Vec<u8>, auth: bool) {
     let used = count();
     let now = unsafe { time() };
     if used >= LIMIT || root.iter().all(|x| *x == 0) {
         return reject("Invalid root or full log");
     }
-    if now.saturating_sub(u64::from_le_bytes(load(4))) < 1_000_000_000 {
+    let Some((clock, next)) = admission(auth, now) else {
         return reject("Busy. Wait a second.");
-    }
+    };
     let i = used as u32;
     let k = i / BASE;
     let extra = pages(used + 1) - pages(used);
@@ -204,6 +227,7 @@ fn append(root: Vec<u8>, auth: bool) {
     put(0, &((used + 1) as u32).to_le_bytes());
     put(12, &(((used + 1) >> 32) as u32).to_le_bytes());
     put(4, &now.to_le_bytes());
+    put(clock, &next.to_le_bytes()[..5]);
     certify();
     let mut out = i.to_le_bytes().to_vec();
     out.extend(now.to_le_bytes());

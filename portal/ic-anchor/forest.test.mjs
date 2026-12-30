@@ -10,7 +10,8 @@ const blob=IDL.Vec(IDL.Nat8),base=2**18,second=1000000000n;
 const old=readFileSync('anchor.wasm'),next=readFileSync('forest.wasm');
 let now=second,x,arg,answer,err,cert,deny=false,size=0,store=Buffer.alloc(0);
 const principal=Principal.selfAuthenticating(text('test'));
-const caller=principal.toUint8Array(),stub=Buffer.from('d9d9f7','hex');
+let caller=principal.toUint8Array();
+const stub=Buffer.from('d9d9f7','hex');
 const mem=()=>new Uint8Array(x.memory.buffer);
 const chunks=new Map();
 function grow(n){
@@ -73,12 +74,36 @@ const auth=call('authorize',payload),legacy=check(first,false,576),prior=cert;
 check(auth,true,576);
 await install(next);cap(2);assert.equal(prior,cert);assert.equal(legacy,check(first,false,576));
 assert.throws(write,/Busy/);assert.throws(()=>call('witness',Buffer.from([2,0,0,0])),/Unknown/);
+if(process.argv.includes('--guard')){
+ const guarded=readFileSync('guarded.wasm');
+ await install(guarded);cap(2);assert.equal(cert,prior);check(first,false,576);
+ caller=Principal.anonymous().toUint8Array();
+ const ids=[write(),write(),write(),write()];
+ assert.throws(write,/Busy/);
+ caller=Principal.fromText('hy6rz-3qaaa-aaaae-qkxeq-cai').toUint8Array();
+ assert.throws(write,/Busy/);
+ caller=principal.toUint8Array();
+ assert.throws(()=>call('authorize','0'.repeat(122)),/Wrong principal/);
+ const approved=call('authorize',payload);call('authorize',payload);
+ assert.throws(()=>call('authorize',payload),/Busy/);
+ caller=Principal.fromText('4iqnt-ayaaa-aaaag-azmza-cai').toUint8Array();
+ const sponsored=write();assert.throws(write,/Busy/);
+ cap(9);await install(guarded);assert.throws(write,/Busy/);
+ check(sponsored,false,576);check(approved,true,576);
+ for(const id of ids)check(id,false,576);
+ caller=principal.toUint8Array();
+ assert.throws(write,/Busy/);assert.throws(()=>call('authorize',payload),/Busy/);
+ now+=second;write();assert.throws(write,/Busy/);
+ call('authorize',payload);assert.throws(()=>call('authorize',payload),/Busy/);
+ cap(11);now+=second;
+ console.log('PASS: separate admission limits, caller binding, refill and persistence');
+}
 assert.throws(()=>splitWitness(Buffer.alloc(576)));
 assert.throws(()=>fold(root,first,Buffer.alloc(608)));
 if(process.argv.includes('--full')){
  // Exercise every write in the original segment, advancing only the mock clock.
  arg=IDL.encode([blob],[unhex(root)]);
- for(let i=2;i<base-1;i++){
+ for(let i=store.readUInt32LE(0);i<base-1;i++){
   now+=second;answer=[];err=null;x['canister_update publish']();assert.equal(err,null);
  }
 }else store.writeUInt32LE(base-1);
@@ -91,7 +116,8 @@ const over=write();assert.equal(size,528);cap(base+1);
 check(first);check(auth,true);check(last);check(over);
 assert.equal(fold(root,first,unhex(legacy)),prior);
 now+=second;const auth2=call('authorize',payload);check(auth2,true);
-const saved=cert;await install(next);assert.equal(cert,saved);check(first);check(over);
+const reload=process.argv.includes('--guard')?readFileSync('guarded.wasm'):next;
+const saved=cert;await install(reload);assert.equal(cert,saved);check(first);check(over);
 store.writeUInt32LE(base*2);now+=second;const third=write();
 assert.equal(size,784);check(first);check(auth2,true);check(third);
 assert.throws(()=>fold(root,over,Buffer.alloc(576)));
@@ -100,6 +126,6 @@ size=16+256*16383;store.writeUInt32LE(16383*base);now+=second;
 const high=write();check(high);check(first);assert.equal(size,16+256*16384);
 store.writeUInt32LE(0xffffffff);now+=second;const end=write();
 assert.equal(end.slice(0,8),'ffffffff');cap(2**32);check(end);check(first);
-await install(next);cap(2**32);check(end);now+=second;
+await install(reload);cap(2**32);check(end);now+=second;
 assert.throws(write,/full/);cap(2**32);
 console.log('PASS: legacy upgrade, timestamps, rollover, authorization, archived paths, low memory, high addresses, exhaustion');
