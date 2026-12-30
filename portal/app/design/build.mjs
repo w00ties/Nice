@@ -31,7 +31,7 @@ const page=source.replace(/<div class="meme">[\s\S]*?<\/div>/,()=>art)
  .replace('</a></div></aside>',()=>'</a>'+why+'</div></aside>')
  .replace('aria-label="Nice home">',tag=>tag+'<span class="drum" aria-hidden="true">'+motion('drum','drum')+'</span>')
  .replace(/<a href="#guide">[^<]*/,tag=>tag+'<span class="bulb" aria-hidden="true">'+motion('idea','idea')+'</span>')
- .replace('<footer>',()=>comic+'<footer>')
+ .replace('<footer><span>Nice',()=>comic+'<footer><span><a href="release-0.5.0.txt" target="_blank" rel="noopener noreferrer">Nice v0.5.0</a> · <a href="https://dashboard.internetcomputer.org/canister/hy6rz-3qaaa-aaaae-qkxeq-cai" target="_blank" rel="noopener noreferrer">View on ICP ↗</a>')
  .replace('</style>',()=>cssArt+'</style>');
 if(!page.includes(why)||!page.includes('class="bulb"')||!page.includes(art)||page.split('<script>')[1]!==source.split('<script>')[1])throw Error('Unexpected page layout');
 const css=page.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\r\n?/g,'\n');
