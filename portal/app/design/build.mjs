@@ -24,7 +24,7 @@ const why=`<details class="why"><summary>Why Nice?</summary>
 <p>If a future quantum computer could forge wallet signatures, how would you show you controlled an address before then?</p>
 <p>Nice lets you sign today and put a timestamped fingerprint on-chain. Keep your encrypted backup and receipt. If your network asks for evidence during a post-quantum migration, you can show what you signed and when it was recorded.</p>
 <p>Each network decides what it accepts. Nice can’t move or recover funds.</p></div></details>`;
-const github='';
+const github='https://github.com/w00ties/Nice';
 if(github&&!/^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(github))throw Error('Expected a GitHub repository URL');
 const repoLink=github?'<a href="'+github+'" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a> · ':'';
 const cssArt=read('theme.css').replace(/asset\(([a-z]+\.(gif|png))\)/g,(_,file,ext)=>'url("data:image/'+ext+';base64,'+encode(file)+'")');
@@ -34,9 +34,9 @@ const page=source.replace(/<div class="meme">[\s\S]*?<\/div>/,()=>art)
  .replace('</a></div></aside>',()=>'</a>'+why+'</div></aside>')
  .replace('aria-label="Nice home">',tag=>tag+'<span class="drum" aria-hidden="true">'+motion('drum','drum')+'</span>')
  .replace(/<a href="#guide">[^<]*/,tag=>tag+'<span class="bulb" aria-hidden="true">'+motion('idea','idea')+'</span>')
- .replace('<footer><span>Nice',()=>comic+'<footer><span>Nice v0.5.2')
+ .replace('<footer><span>Nice',()=>comic+'<footer><span>Nice v0.5.3')
  .replace('<div id="urls"></div>',()=>`<details id="releaseInfo"><summary>Website version &amp; fingerprint</summary>
- <p>Nice v0.5.2 · <a href="release-0.5.2.txt" target="_blank" rel="noopener noreferrer">View HTML fingerprint</a> · <a href="https://dashboard.internetcomputer.org/canister/hy6rz-3qaaa-aaaae-qkxeq-cai" target="_blank" rel="noopener noreferrer">View on ICP ↗</a></p>
+ <p>Nice v0.5.3 · <a href="release-0.5.3.txt" target="_blank" rel="noopener noreferrer">View HTML fingerprint</a> · <a href="https://dashboard.internetcomputer.org/canister/hy6rz-3qaaa-aaaae-qkxeq-cai" target="_blank" rel="noopener noreferrer">View on ICP ↗</a></p>
  <p class="sub">Compare the SHA-256 of the downloaded page with a release copy you trust. The ICP dashboard shows the hosting canister, whose module hash is different.</p></details><div id="urls"></div>`)
  .replace('</form></dialog>',()=>'</form><p class="sub" id="niceLinks">'+repoLink+'<a href="https://x.com/NiceProofs" target="_blank" rel="noopener noreferrer">Nice on X ↗</a></p></dialog>')
  .replace('</style>',()=>cssArt+'</style>');
