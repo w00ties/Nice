@@ -31,7 +31,10 @@ const page=source.replace(/<div class="meme">[\s\S]*?<\/div>/,()=>art)
  .replace('</a></div></aside>',()=>'</a>'+why+'</div></aside>')
  .replace('aria-label="Nice home">',tag=>tag+'<span class="drum" aria-hidden="true">'+motion('drum','drum')+'</span>')
  .replace(/<a href="#guide">[^<]*/,tag=>tag+'<span class="bulb" aria-hidden="true">'+motion('idea','idea')+'</span>')
- .replace('<footer><span>Nice',()=>comic+'<footer><span><a href="release-0.5.0.txt" target="_blank" rel="noopener noreferrer">Nice v0.5.0</a> · <a href="https://dashboard.internetcomputer.org/canister/hy6rz-3qaaa-aaaae-qkxeq-cai" target="_blank" rel="noopener noreferrer">View on ICP ↗</a>')
+ .replace('<footer><span>Nice',()=>comic+'<footer><span>Nice v0.5.1')
+ .replace('<div id="urls"></div>',()=>`<details id="releaseInfo"><summary>Website version &amp; fingerprint</summary>
+ <p>Nice v0.5.1 · <a href="release-0.5.1.txt" target="_blank" rel="noopener noreferrer">View HTML fingerprint</a> · <a href="https://dashboard.internetcomputer.org/canister/hy6rz-3qaaa-aaaae-qkxeq-cai" target="_blank" rel="noopener noreferrer">View on ICP ↗</a></p>
+ <p class="sub">Compare the SHA-256 of the downloaded page with a release copy you trust. The ICP dashboard shows the hosting canister, whose module hash is different.</p></details><div id="urls"></div>`)
  .replace('</style>',()=>cssArt+'</style>');
 if(!page.includes(why)||!page.includes('class="bulb"')||!page.includes(art)||page.split('<script>')[1]!==source.split('<script>')[1])throw Error('Unexpected page layout');
 const css=page.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\r\n?/g,'\n');

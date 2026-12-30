@@ -1,0 +1,11 @@
+Nice v0.5.1  /  Website release
+
+ICP website canister
+hy6rz-3qaaa-aaaae-qkxeq-cai
+
+SHA-256 of index.html
+ef1fb019ea4db9c49b7c324531dc7ccc859e014ca9f50f0a7ca9d278d39b008f
+
+Compare this with the checksum saved in the public source release or a copy you already trust.
+This page is served by the same website. It cannot independently prove the site is safe.
+The ICP dashboard shows the canister. Its module hash is separate from the website file hash.
