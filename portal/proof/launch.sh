@@ -21,12 +21,34 @@ version(){
 }
 tag=$(version "$web")
 echo "Website static-site release $tag"
+hashroot="${XDG_DATA_HOME:-$HOME/.local/share}/nice/state-hash/$tag"
+export PATH="$hashroot/bin:$PATH"
 if ! command -v state-hash >/dev/null; then
- echo "Required tool: cargo install --git https://github.com/dfinity/certified-assets --tag $tag --locked state-hash-cli"
- [[ "$1" == publish ]] && command -v cargo >/dev/null || exit 1
- confirm INSTALL "install DFINITY state-hash-cli $tag using Cargo"
- cargo install --git https://github.com/dfinity/certified-assets --tag "$tag" --locked state-hash-cli
- command -v state-hash >/dev/null || exit 1
+ [[ "$1" == publish ]] || { echo "Missing state-hash for $tag."; exit 1; }
+ installer=(cargo)
+ rustupbin=
+ if command -v rustup >/dev/null || [[ -x "${CARGO_HOME:-$HOME/.cargo}/bin/rustup" ]]; then
+  rustupbin=$(command -v rustup || echo "${CARGO_HOME:-$HOME/.cargo}/bin/rustup")
+  confirm INSTALL "install isolated stable Rust and DFINITY state-hash-cli $tag"
+  installer=("$rustupbin" run stable cargo)
+ else
+  ver=$(cargo --version 2>/dev/null || true)
+  if [[ ! "$ver" =~ ^cargo[[:space:]]1\.([0-9]+)\. ]] || (( BASH_REMATCH[1] < 85 )); then
+   echo "Rust 2024 requires Cargo 1.85 or newer. Install rustup in Ubuntu from https://rustup.rs and reopen the terminal."
+   exit 1
+  fi
+  confirm INSTALL "install DFINITY state-hash-cli $tag using $ver"
+ fi
+ (
+  unset RUSTC RUSTDOC RUSTUP_TOOLCHAIN
+  if [[ -n "${rustupbin:-}" ]]; then
+   export RUSTUP_HOME="$hashroot/rustup"
+   "$rustupbin" toolchain install stable --profile minimal --no-self-update
+  fi
+  "${installer[@]}" --version
+  "${installer[@]}" install --root "$hashroot" --git https://github.com/dfinity/certified-assets --tag "$tag" --locked state-hash-cli
+ )
+ [[ -x "$hashroot/bin/state-hash" ]] || { echo 'state-hash installation incomplete.';exit 1; }
 fi
 remote(){ curl -fsS --compressed --max-time 45 "https://$1.icp.net/" | sha256sum | cut -d' ' -f1; }
 if [[ ! -e plan.json ]];then
