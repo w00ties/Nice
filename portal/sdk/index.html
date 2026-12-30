@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Nice / Batch builder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff9f4;color:#201934;font:16px/1.5 system-ui}main{max-width:700px;margin:auto;padding:7vh 22px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid;padding-bottom:14px}b{font-size:26px;letter-spacing:-1px}small{background:#ffcee7;padding:4px 12px;border-radius:24px}h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.05em;line-height:1.08;margin-bottom:12px}textarea,select,input,button{font:inherit;border:1px solid #726782;border-radius:9px;padding:12px;width:100%;background:white;color:inherit}textarea,pre{font:14px/1.5 monospace;overflow-wrap:anywhere;white-space:pre-wrap}label{display:block;font-weight:650;margin:18px 0 5px}button{font-weight:bold;cursor:pointer;margin-top:16px;background:#251d42;color:white;box-shadow:3px 4px #fc82be}pre{background:#ece9fb;padding:16px;border-radius:9px}pre:empty,[hidden]{display:none}
+</style><main><header><b>Nice ✳</b><small>Offline preview</small></header>
+<h1>Build a sponsored batch</h1><p>Group up to 64 public commitments. Each participant gets a path linking their commitment to a single batch root. No wallet connection or transaction.</p>
+<form id="form"><label for="roots">Public roots, one per line</label><textarea id="roots" rows="5" maxlength="8400" required spellcheck="false" placeholder="128 lowercase hex characters per root"></textarea>
+<label for="chain">Publication network</label><select id="chain"><option>BTC</option><option>ETH</option><option>SOL</option><option>ICP</option></select>
+<div id="payerRow" hidden><label for="payer">Publisher address</label><input id="payer" autocomplete="off"></div>
+<button>Preview unsigned request</button></form><pre id="result" role="status"></pre><button id="save" hidden>Download paths for distribution</button>
+<p>Keep the full list private. Give each participant only their own path, the confirmed transaction reference and the publisher address where required. A preview proves no publication.</p>
+</main><script type="module" src="./example.mjs"></script></html>

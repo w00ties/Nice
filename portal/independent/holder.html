@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Nice | Offline recovery</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui;background:#fbf8f2;color:#211b38;margin:0}main{max-width:670px;margin:4vh auto;padding:22px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid;padding-bottom:12px}b{font-size:25px}small{letter-spacing:.13em;font-weight:bold}h1{line-height:1.1;letter-spacing:-.04em}
+fieldset{min-width:0;margin:0;border:1px solid #cdc6da;border-radius:14px;background:white;padding:22px}label{display:block;font-weight:650;margin-bottom:16px}
+select,input,button{font:inherit;width:100%;display:block;padding:10px;color:inherit;margin-top:5px;border:1px solid #898499;border-radius:6px;background:white;min-width:0}
+button{background:#211b38;color:white;font-weight:bold;box-shadow:3px 3px #f27ec4;cursor:pointer}button:disabled{opacity:.5}p{margin:12px 0 18px}aside{padding:14px;border-left:4px solid #ec69ae;background:#fff0f6;margin-bottom:20px}output{display:block;font-weight:bold;overflow-wrap:anywhere;margin:14px 0}
+</style></head><body><main><header><b>Nice.</b><small>OFFLINE RECOVERY</small></header>
+<h1>Prove recovery key control</h1>
+<p>Disconnect first. Use a trusted copy of this file. Never enter a wallet seed or private key. No funds move and no files are uploaded.</p>
+<form id="tool" autocomplete="off"><fieldset id="fields">
+<label>Action<select id="mode"><option value="reply">Holder &middot; Answer a private challenge</option><option value="ask">Verifier &middot; Create a challenge</option><option value="claim">Holder &middot; Prepare a public migration claim</option></select></label>
+<div data-for="reply"><aside>Your reply reveals the wallet declaration signature and its opening. Check the request and send the response only to the intended verifier.</aside><label>Challenge from your verifier<input type="file" id="challenge" required></label></div>
+<div data-for="ask"><p>Keep the original challenge and send a copy to the holder. Use Nice-Verifier.html to check their reply once. A challenge alone proves nothing.</p></div>
+<div data-for="claim"><aside>Only create this file when your network asks for a public proof during migration. It can permanently link your wallet to this registration. Check the network's cutoff and finality rules independently.</aside></div>
+<div data-for="ask claim"><label>Evidence archive (Nice-archive-1)<input id="archive" type="file" required></label>
+<label>Registered wallet network<select id="chain"><option>BTC</option><option>ETH</option><option>SOL</option><option>ICP</option></select></label>
+<label>Registered wallet address<input id="address" required spellcheck="false"></label></div>
+<div data-for="claim"><label>Independently authenticated checkpoint<input id="pin" required spellcheck="false"></label><label>Exclusive migration cutoff in UTC<input type="datetime-local" step="1" id="time" required></label><label>Replacement address (optional, same network)<input id="replacement" spellcheck="false"></label></div>
+<div data-for="reply claim"><label>Encrypted Nice backup<input id="backup" type="file" required></label><label>Backup password<input id="password" type="password" autocomplete="off" required></label></div>
+<button id="go" type="submit">Open locally</button></fieldset><output id="status" aria-live="polite"></output></form>
+<p>Keep the encrypted backup private. Close this tab after use. See README.md for evidence and checkpoint requirements.</p></main><script>__SCRIPT__</script></body></html>

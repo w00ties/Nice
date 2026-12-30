@@ -1,0 +1,16 @@
+{
+  "contract": "0x28Bba23A66b23E41fDE71476dD5C159883E95ddC",
+  "observer": "",
+  "solFallback": "https://solana.api.onfinality.io/public",
+  "endpoints": {
+    "BTC": [
+      "https://blockstream.info/api",
+      "https://mempool.space/api"
+    ],
+    "ETH": [
+      "https://eth.drpc.org",
+      "https://ethereum.public.blockpi.network/v1/rpc/public"
+    ],
+    "SOL": ["https://solana-rpc.publicnode.com", "https://solana.drpc.org"]
+  }
+}

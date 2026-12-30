@@ -1,0 +1,1 @@
+service : { authorize : (text) -> (text); publish : (blob) -> (blob); witness : (blob) -> (blob) query }

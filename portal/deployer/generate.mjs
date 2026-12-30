@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {IDL} from '@icp-sdk/core/candid';
+import {creation,runtimeHash,abi,runtime} from '../native/ethereum.mjs';
+import {pubArgs,signArgs,params} from './interface.mjs';
+assert.deepEqual(JSON.parse(readFileSync('../native/Nice.contract.json')),{abi,creation,runtime,runtimeHash});
+const args=Buffer.from(IDL.encode([pubArgs],[{...params,canister_id:[]}]));
+const marker=Buffer.alloc(32,187);
+const sign=Buffer.from(IDL.encode([signArgs],[{...params,message_hash:marker}]));
+const idx=sign.indexOf(marker);assert(idx>=0&&idx===sign.lastIndexOf(marker));
+const code=Buffer.from(creation.slice(2),'hex');
+const bytes=(n,b)=>'const '+n+': &[u8] = &['+[...b].join(',')+'];';
+writeFileSync('data.rs',[bytes('CREATE',code),bytes('KEY',args),bytes('SIGN',sign),'const OFFSET: usize = '+idx+';',''].join('\n'));

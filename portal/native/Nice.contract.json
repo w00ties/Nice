@@ -1,0 +1,45 @@
+{
+  "abi": [
+    {
+      "type": "function",
+      "name": "commit",
+      "stateMutability": "nonpayable",
+      "inputs": [
+        {
+          "name": "high",
+          "type": "bytes32"
+        },
+        {
+          "name": "low",
+          "type": "bytes32"
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "type": "event",
+      "name": "Committed",
+      "anonymous": false,
+      "inputs": [
+        {
+          "name": "publisher",
+          "type": "address",
+          "indexed": true
+        },
+        {
+          "name": "high",
+          "type": "bytes32",
+          "indexed": false
+        },
+        {
+          "name": "low",
+          "type": "bytes32",
+          "indexed": false
+        }
+      ]
+    }
+  ],
+  "creation": "0x6056600c60003960566000f360003560e01c63e3ce094d1436604414163415166004356024351715151660265760006000fd5b60406004600037337fd4cebf902bc5a93f89fc70c15dca1327ca93c452fecfcdf8756a39ffbb61c04e60406000a200",
+  "runtime": "0x60003560e01c63e3ce094d1436604414163415166004356024351715151660265760006000fd5b60406004600037337fd4cebf902bc5a93f89fc70c15dca1327ca93c452fecfcdf8756a39ffbb61c04e60406000a200",
+  "runtimeHash": "0x549439064093686249dd3b2912d8f3cb0e817dbc779f7e1c938084841aeb7fe3"
+}

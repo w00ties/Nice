@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {capture} from './capture.js';
+import {verifyEvent} from './ethereum.js';
+import {readFileSync} from 'node:fs';
+const e=JSON.parse(readFileSync(process.argv[2],'utf8'));
+const p=await capture(e,[process.env.NICE_RPC||'https://eth.drpc.org']);
+const verify=(q,root=e.root)=>verifyEvent(root,e.spec.from,e.observation.block,q);
+assert.equal(verify(p),e.observation.time);
+assert.throws(()=>verify(p,'0'.repeat(128)));
+assert.throws(()=>verify({...p,index:p.index+1}));
+assert.throws(()=>verify({...p,header:{...p.header,timestamp:'0x1'}}));
+assert.throws(()=>verify({...p,receipt:{...p.receipt,logs:[]}}));
+console.log('Ethereum event verified, mutations rejected. Block',e.observation.height);

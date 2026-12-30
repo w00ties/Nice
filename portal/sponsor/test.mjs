@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {IDL as I} from '@icp-sdk/core/candid';
+import {ed25519} from '@noble/curves/ed25519.js';
+import {secp256k1 as secp} from '@noble/curves/secp256k1.js';
+import {pubResult,signResult,signArgs,pubArgs} from '../deployer/interface.mjs';
+import {local} from './host.mjs';
+import {keys,contract,assembleTicket} from './transactions.mjs';
+import {parse,lookup,hash} from './client.js';
+import {cycle} from './publisher.mjs';
+import {merkle} from '../native/protocol.mjs';
+import {hexOf,base58,sha256,unhex} from '../codec.js';
+import {verifyMemo} from '../vault/solana.js';
+assert.equal(createHash('sha256').update(readFileSync(new URL('sponsor.wasm',import.meta.url))).digest('hex'),hash);
+const blob=I.Vec(I.Nat8),sol={key_id:I.Record({name:I.Text,algorithm:I.Variant({ed25519:I.Null})}),derivation_path:I.Vec(blob)};
+const secrets={ETH:secp.keygen(),BTC:secp.keygen(),SOL:ed25519.keygen()};
+let signatures=0;
+const h=local((method,data,fee)=>{
+ const ed=method.includes('schnorr'),pub=method.endsWith('public_key');
+ const [r]=I.decode([ed?I.Record({...sol,...pub?{canister_id:I.Opt(I.Principal)}:{message:blob}}):pub?pubArgs:signArgs],data);
+ const path=new TextDecoder().decode(r.derivation_path[0]),c=path.split('/').at(-1);
+ assert.equal(path,'Nice/Sponsor/1/'+c);assert.equal(ed,c==='SOL');assert.equal(r.key_id.name,'key_1');
+ const k=secrets[c];
+ if(pub)return I.encode([pubResult],[{public_key:k.publicKey,chain_code:new Uint8Array(32)}]);
+ assert.equal(fee,30000000000n);signatures++;
+ return I.encode([signResult],[{signature:ed?ed25519.sign(r.message,k.secretKey):secp.sign(r.message_hash,k.secretKey,{prehash:false})}]);
+});
+const {ic}=h,roots=['ab','ac','ad'].map(x=>x.repeat(64)),who='02'.repeat(29);
+await assert.rejects(ic.join(roots[0]));h.tick();assert.equal(h.timer(),0n);
+await ic.configure('enroll|'+who);
+const k=await keys(ic);
+const cfg=[who,hexOf(k.BTC.tag),hexOf(k.SOL.pk)].join('|');
+await ic.configure(cfg);h.as('guest');
+for(const r of [...roots,roots[0]])assert.equal(await ic.join(r),'1');
+await assert.rejects(ic.sign('1|ETH|0|1'));
+await assert.rejects(ic.configure('pause'));
+await assert.rejects(ic.store('1|SOL|{}'));
+assert.equal(h.timer(),86400000001000n);
+h.upgrade();h.tick();
+const {record}=await lookup(ic,roots[2]);
+assert.equal(record.root,merkle(roots).root);
+assert.deepEqual(record.path,merkle(roots).paths[2]);
+h.as('observer');
+for(const x of ['ETH|1|5000000001','ETH|0|0','BTC|'+'ab'.repeat(32)+'|1|10000|5001','SOL|01','ICP|0','ETH|1|2|extra'])await assert.rejects(ic.sign('1|'+x));
+const db=new Map(),sent=new Map(),recent='11'.repeat(32);
+const ctx={ic,cfg:{contract,endpoints:{}},keys:k,journal:{read:x=>db.get(x),save:(x,y)=>db.set(x,y)},
+ prepare:async(_,c)=>({ETH:[0,1000000000],BTC:['22'.repeat(32),1,10000,500],SOL:[recent]})[c],
+ broadcast:async(_,c,tx)=>sent.set(c,tx),
+ anchorICP:async()=>'aa'.repeat(12),receiptICP:async(canisterId,root,id)=>({root,id,canisterId,format:'Nice-ICP-1',certificate:'mock',path:'mock'}),
+ observe:async(_,c,root,from,id)=>({root,spec:{signer:from,from},observation:{id,asset:c,block:recent},bitcoinProof:{stripped:'',header:'',index:0,branch:[]}}),
+ capture:async()=>({})};
+await cycle(ctx);
+assert.equal(signatures,3);assert.equal(sent.size,3);
+verifyMemo(record.root,k.SOL.from,sent.get('SOL').id,sent.get('SOL').raw);
+assert(sent.get('BTC').raw.includes('6a4451523036'+record.root));
+assert(sent.get('ETH').raw.includes(contract.slice(2).toLowerCase()));
+assert(sent.get('ETH').raw.includes('e3ce094d'+record.root));
+await assert.rejects(ic.sign('1|ETH|1|1000'));
+h.upgrade();await cycle(ctx);await cycle(ctx);
+assert.equal(signatures,3);
+for(const c of ['ICP','ETH','SOL','BTC'])assert.equal(JSON.parse(await ic.receipt('1|'+c)).evidence.root,record.root);
+await assert.rejects(ic.store('1|BTC|{}'));
+assert.equal(assembleTicket('BTC',1,record.root,k.BTC,await ic.signed('1|BTC')).id,sent.get('BTC').id);
+for(let i=0;i<64;i++)await ic.join((1000+i).toString().padStart(128,'0'));
+assert.equal(await ic.join('ff'.repeat(64)),'full');
+h.tick();assert.equal(parse(await ic.batch('2')).path.count,64);
+h.as('admin');await ic.configure('pause');await assert.rejects(ic.join('ff'.repeat(64)));
+assert.equal(await ic.find(roots[0]),'1');
+console.log('PASS. Timer, queue limits, paths, isolated signing, three transaction encodings, four simulated publishers, upgrade, replay and pause.');

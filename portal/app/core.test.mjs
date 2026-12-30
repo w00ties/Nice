@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {ed25519} from '@noble/curves/ed25519.js';
+import {text,base58,base64} from '../codec.js';
+import {direct,suite} from '../native/protocol.mjs';
+import {work,makeChallenge,inspect,verify} from './core.js';
+test('browser backup and claim interoperate in both directions with the native verifier',async()=>{
+ const k=ed25519.keygen(),w={network:'solana:mainnet-beta',wallet:base58.encode(k.publicKey)};
+ const [msg]=await work({op:'prepare',wallets:[w]});
+ const password='browser interoperability fixture';
+ const file=await work({op:'seal',signatures:[base64.encode(ed25519.sign(text(msg),k.secretKey))],password});
+ const d=direct(file.archive.blocks[0].orders[0]);
+ assert.deepEqual(inspect(file),{archive:d.archive,pin:d.pin});
+ const c=suite.credentials;
+ const challenge=makeChallenge(d.pin,w.network,w.wallet);
+ const p=c.prove(d.archive,c.unlock(file.box,password),challenge);
+ await assert.rejects(work({op:'prove',file,challenge,password:'incorrect test password'}),/Unable to unlock/);
+ assert.throws(()=>inspect({...file,pin:{...file.pin,root:'0'.repeat(128)}}));
+ assert.throws(()=>verify(file,challenge,{...p,openings:[{...p.openings[0],salt:'f'.repeat(128)}]}));
+ assert(verify(file,challenge,p));
+ assert.throws(()=>verify(file,c.challenge(d.pin,w),p));
+ const response=await work({op:'prove',file,challenge,password});
+ assert.equal(c.verifyClaims(d.archive,challenge,[response]).result,'verified');
+});

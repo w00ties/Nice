@@ -1,0 +1,6 @@
+service : () -> {
+ status : () -> (text) query;
+ pause : () -> ();
+ start : (text) -> ();
+ retry : (text) -> ();
+}

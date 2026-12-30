@@ -1,0 +1,16 @@
+import {build} from 'esbuild';
+import {fileURLToPath} from 'node:url';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {anchor} from '../vault/format.js';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const {metafile}=await build({entryPoints:['cli.mjs'],bundle:true,platform:'node',target:'node22',format:'cjs',legalComments:'eof',define:{__NICE_LOG__:JSON.stringify(anchor)},outfile:'nice.cjs',metafile:true});
+const holder=await build({entryPoints:['holder-ui.js'],bundle:true,platform:'browser',target:'es2022',format:'iife',define:{__NICE_LOG__:JSON.stringify(anchor)},legalComments:'eof',metafile:true,write:false});
+const js=holder.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const html=fs.readFileSync('holder.html','utf8').replace('__HASH__',createHash('sha256').update(js).digest('base64')).replace('__SCRIPT__',()=>js);
+fs.writeFileSync('Nice-Holder.html',html);
+const inputs=Object.keys({...metafile.inputs,...holder.metafile.inputs}).filter(p=>!p.includes('node_modules/')).sort();
+const files=['nice.cjs','build.mjs','test.mjs','README.md','Nice-Holder.html','holder.html','holder.test.mjs',...inputs];
+fs.writeFileSync('SHA256SUMS',files.map(p=>hash(p)+'  '+p).join('\n')+'\n');
+console.log('nice.cjs',hash('nice.cjs'));

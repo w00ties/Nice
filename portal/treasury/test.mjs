@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {Principal} from '@icp-sdk/core/principal';
+import {account,validate,ready,targets,owner,wasm} from '../app/treasury.js';
+import {createHash} from 'node:crypto';
+const id=Principal.fromHex('00000000001234880101').toText();
+const cert=new Map([['module_hash',wasm],['controllers',[Principal.fromText(owner)]]]);
+const x={id,account:account(id),version:1,ids:targets,state:{active:true,last:Math.floor(Date.now()/1000),targets:targets.map(()=>({balance:1e12}))}};
+assert.equal(x.account.slice(8),createHash('sha224').update('\x0Aaccount-id').update(Principal.fromText(id).toUint8Array()).update(Buffer.alloc(32)).digest('hex'));
+assert(ready(validate(id,cert,x).state));
+for(const change of [{id:owner},{version:2},{ids:targets.slice().reverse()},{account:'00'}])assert.throws(()=>validate(id,cert,{...x,...change}));
+for(const [k,v] of [['module_hash','00'],['controllers',[]],['controllers',[owner,id]]])assert.throws(()=>validate(id,new Map(cert).set(k,v),x));
+for(const change of [{active:false},{last:0},{targets:[{balance:null}]}])assert(!ready({...x.state,...change}));
+assert.throws(()=>account(targets[0]));
+console.log('Treasury checks passed for site identity, account, target order, freshness, permissions and fail-closed states.');

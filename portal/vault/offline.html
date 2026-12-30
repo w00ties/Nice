@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Nice · Offline verifier</title>
+<style>
+*{box-sizing:border-box}body{max-width:960px;margin:40px auto;padding:0 18px;background:#fff8fa;color:#211934;font:16px/1.55 system-ui}strong{color:#842557;letter-spacing:.07em}h1{line-height:1.1;font-size:clamp(30px,5vw,50px);margin:12px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px}fieldset,article{min-width:0;padding:22px;border:2px solid #241837;border-radius:12px;background:white;margin:0}article{background:#eeeafa;align-self:start}label,summary{display:block;font-weight:bold;margin:8px 0}summary{cursor:pointer;color:#6c3373;text-decoration:underline}input,code{display:block;width:100%;padding:10px;border:1px solid #ac9dbb;background:#fffbfe;border-radius:6px;margin:6px 0 16px;overflow-wrap:anywhere}button{background:#291d40;color:white;padding:12px;border:0;font:bold 16px system-ui;border-radius:6px;cursor:pointer;margin:15px 6px 0 0;box-shadow:3px 3px #ff75c7}button[type=reset]{background:#eeeafa;color:#251a37;box-shadow:none}small{display:block;margin-top:20px}#result p:first-child{font-weight:bold}@media(max-width:720px){main{grid-template-columns:1fr}}
+</style></head><body><strong>NICE / OFFLINE VERIFIER 01</strong>
+<h1>Check your saved evidence</h1>Runs on this device. No wallet, password or internet connection required. Never select a seed or encrypted backup.
+<main><form><fieldset>
+<label>Evidence archive<input required type="file" id="bundle"></label>
+<label>Independent checkpoint · optional<input autocomplete="off" id="pin" placeholder="Trusted block hash or checkpoint digest"></label>
+Use a separately authenticated Bitcoin or Ethereum block hash, or a trusted Solana or ICP snapshot digest.
+<label>Migration cutoff · UTC, optional<input type="datetime-local" step="1" id="time"></label>
+<details><summary>Check a recovery proof</summary>
+<label>Public claim<input id="claim" type="file"></label>For a private challenge, use the original file you issued.
+<label>Original challenge<input id="challenge" type="file"></label>
+<label>Holder response<input id="response" type="file"></label></details>
+<button>Check evidence</button><button type="reset">Clear</button></fieldset></form>
+<article><strong>RESULTS</strong><div role="status" id="result"></div><small>A checksum detects changes. It cannot establish when a record existed. This tool checks supplied evidence and does not establish network consensus, legal ownership or a right to funds.</small></article></main>
+<script>__JS__</script></body></html>

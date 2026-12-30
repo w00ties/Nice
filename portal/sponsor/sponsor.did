@@ -1,0 +1,13 @@
+service : (text) -> {
+  status : () -> (text);
+  configure : (text) -> (text);
+  join : (text) -> (text);
+  find : (text) -> (text);
+  batch : (text) -> (text);
+  key : (text) -> (text);
+  receipt : (text) -> (text);
+  store : (text) -> (text);
+  signed : (text) -> (text);
+  sign : (text) -> (text);
+  reset : (text) -> (text);
+}

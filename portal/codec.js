@@ -1,0 +1,13 @@
+import {hex,base64,bech32m,bech32,base58} from '@scure/base';
+import {sha3_512,keccak_256} from '@noble/hashes/sha3.js';
+import {sha256} from '@noble/hashes/sha2.js';
+import {journal,requireOk} from './journal.js';
+export const text=s=>new TextEncoder().encode(s);
+export const hexOf=b=>hex.encode(b).toLowerCase();
+export const unhex=s=>hex.decode(s);
+export const sha=s=>hexOf(sha3_512(text(s)));
+export const j=journal(sha);
+export const cat=(...bs)=>{const out=new Uint8Array(bs.reduce((n,b)=>n+b.length,0));let n=0;for(const b of bs){out.set(b,n);n+=b.length}return out};
+export const bytes=(...xs)=>Uint8Array.from(xs);
+export const H=(...args)=>sha(JSON.stringify(['QR4',...args]));
+export {sha256,keccak_256,base64,bech32m,bech32,base58,requireOk};

@@ -1,0 +1,8 @@
+// Local QR5 single-order registry. All methods are replicated updates.
+service : (text) -> {
+  head : () -> (text);
+  append : (text) -> (text);
+  lookup : (text) -> (text);
+  entry : (text) -> (text);
+  probe : (text) -> (blob);
+}

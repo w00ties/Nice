@@ -1,0 +1,9 @@
+service : (text) -> {
+  set_observer : (text) -> (text);
+  observe : (text) -> (text);
+  close : () -> (text);
+  attest : (text) -> (text);
+  find : (text) -> (text);
+  status : () -> (text);
+  batch : (text) -> (text)
+}

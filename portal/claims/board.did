@@ -1,0 +1,1 @@
+service : { status : (blob) -> (blob); configure : (blob) -> (blob); publish : (blob) -> (blob); search : (blob) -> (blob); fetch : (blob) -> (blob) }

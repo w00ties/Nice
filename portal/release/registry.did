@@ -1,0 +1,9 @@
+service : (text) -> {
+  admit : (text) -> (text);
+  snapshot : () -> (text);
+  queue : () -> (text);
+  complete : (text) -> (text);
+  lookup : (text) -> (text);
+  head : () -> (text);
+  entry : (text) -> (text)
+}
