@@ -8,23 +8,65 @@ extern "C" {
     fn msg_reply_data_append(src: u32, size: u32);
     fn msg_reply();
     fn msg_reject(src: u32, size: u32);
-    fn stable_grow(n: u32) -> i32;
-    fn stable_read(dst: u32, offset: u32, size: u32);
-    fn stable_write(offset: u32, src: u32, size: u32);
+    fn stable64_size() -> u64;
+    fn stable64_grow(n: u64) -> i64;
+    fn stable64_read(dst: u64, offset: u64, size: u64);
+    fn stable64_write(offset: u64, src: u64, size: u64);
     fn certified_data_set(src: u32, size: u32);
     fn data_certificate_size() -> u32;
     fn data_certificate_copy(dst: u32, offset: u32, size: u32);
     fn time() -> u64;
 }
 const BASE: u32 = 1 << 18;
+const SEGMENTS: u32 = 1 << 14;
+const LIMIT: u64 = BASE as u64 * SEGMENTS as u64;
+const PAGE: u64 = 65536;
+const TREE: u64 = BASE as u64 * 64;
+// Original heap and header remain at [0, TREE). Allocate the directory
+// only on first rollover. Its leaves are copies of the segment roots.
+const DIRECTORY: u64 = SEGMENTS as u64 * 64;
+fn segment(k: u32) -> u64 {
+    if k == 0 {
+        0
+    } else {
+        DIRECTORY + k as u64 * TREE
+    }
+}
 const PREFIX: &[u8] = b"DIDL\x01\x6d\x7b\x01\x00";
-fn load<const N: usize>(at: u32) -> [u8; N] {
+fn load<const N: usize>(at: u64) -> [u8; N] {
     let mut b = [0; N];
-    unsafe { stable_read(b.as_mut_ptr() as _, at, N as _) };
+    unsafe { stable64_read(b.as_mut_ptr() as u64, at, N as u64) };
     b
 }
-fn put(at: u32, b: &[u8]) {
-    unsafe { stable_write(at, b.as_ptr() as _, b.len() as _) }
+fn put(at: u64, b: &[u8]) {
+    unsafe { stable64_write(at, b.as_ptr() as u64, b.len() as u64) }
+}
+// Bytes 4..12 retain the legacy timestamp. Previously unused 12..16
+// hold the high word so the last valid u32 receipt cannot wrap to zero.
+fn count() -> u64 {
+    u32::from_le_bytes(load(0)) as u64 | ((u32::from_le_bytes(load(12)) as u64) << 32)
+}
+fn pages(n: u64) -> u64 {
+    segment((n.saturating_sub(1) / BASE as u64) as u32) / PAGE + TREE / PAGE
+}
+fn insert(at: u64, mut node: u32, mut h: [u8; 32]) -> [u8; 32] {
+    put(at + node as u64 * 32, &h);
+    while node > 1 {
+        node /= 2;
+        h = Sha256::new()
+            .chain_update([1])
+            .chain_update(load::<64>(at + node as u64 * 64))
+            .finalize()
+            .into();
+        put(at + node as u64 * 32, &h);
+    }
+    h
+}
+fn path(at: u64, mut node: u32, out: &mut Vec<u8>) {
+    while node > 1 {
+        out.extend(load::<32>(at + (node ^ 1) as u64 * 32));
+        node /= 2;
+    }
 }
 fn reject(s: &str) {
     unsafe { msg_reject(s.as_ptr() as _, s.len() as _) }
@@ -58,16 +100,32 @@ fn reply(b: &[u8]) {
     }
 }
 fn certify() {
-    unsafe { certified_data_set(load::<32>(32).as_ptr() as _, 32) }
+    let at = if count() > BASE as u64 { TREE } else { 0 };
+    unsafe { certified_data_set(load::<32>(at + 32).as_ptr() as _, 32) }
 }
 #[export_name = "canister_init"]
 pub extern "C" fn init() {
-    unsafe { assert_eq!(stable_grow(256), 0) }
+    unsafe { assert_eq!(stable64_grow(pages(0)), 0) }
     certify()
 }
 #[export_name = "canister_post_upgrade"]
 pub extern "C" fn upgrade() {
+    let n = count();
+    assert!(n <= LIMIT && unsafe { stable64_size() } == pages(n));
     certify()
+}
+#[export_name = "canister_query capacity"]
+pub extern "C" fn capacity() {
+    let mut out = Vec::new();
+    for x in [
+        count(),
+        LIMIT,
+        unsafe { stable64_size() } * PAGE,
+        u64::from_le_bytes(load(4)),
+    ] {
+        out.extend(x.to_le_bytes());
+    }
+    reply(&out)
 }
 #[export_name = "canister_update publish"]
 pub extern "C" fn publish() {
@@ -112,16 +170,21 @@ pub extern "C" fn authorize() {
     append(payload, true)
 }
 fn append(root: Vec<u8>, auth: bool) {
-    let i = u32::from_le_bytes(load(0));
+    let used = count();
     let now = unsafe { time() };
-    if i >= BASE || root.iter().all(|x| *x == 0) {
+    if used >= LIMIT || root.iter().all(|x| *x == 0) {
         return reject("Invalid root or full log");
     }
     if now.saturating_sub(u64::from_le_bytes(load(4))) < 1_000_000_000 {
         return reject("Busy. Wait a second.");
     }
-    let mut node = BASE + i;
-    let mut h = Sha256::new()
+    let i = used as u32;
+    let k = i / BASE;
+    let extra = pages(used + 1) - pages(used);
+    if extra > 0 && unsafe { stable64_grow(extra) } < 0 {
+        return reject("Log storage unavailable. Check cycles and memory limits.");
+    }
+    let h = Sha256::new()
         .chain_update(if auth {
             b"Nice/ICP/auth/1".as_slice()
         } else {
@@ -131,16 +194,15 @@ fn append(root: Vec<u8>, auth: bool) {
         .chain_update(now.to_le_bytes())
         .chain_update(root)
         .finalize();
-    put(node * 32, &h);
-    while node > 1 {
-        node /= 2;
-        h = Sha256::new()
-            .chain_update([1])
-            .chain_update(load::<64>(node * 64))
-            .finalize();
-        put(node * 32, &h);
+    let sub = insert(segment(k), BASE + i % BASE, h.into());
+    if k > 0 {
+        if i == BASE {
+            put(TREE + SEGMENTS as u64 * 32, &load::<32>(32));
+        }
+        insert(TREE, SEGMENTS + k, sub);
     }
-    put(0, &(i + 1).to_le_bytes());
+    put(0, &((used + 1) as u32).to_le_bytes());
+    put(12, &(((used + 1) >> 32) as u32).to_le_bytes());
     put(4, &now.to_le_bytes());
     certify();
     let mut out = i.to_le_bytes().to_vec();
@@ -166,14 +228,16 @@ pub extern "C" fn witness() {
         return reject("Expected an index");
     };
     let i = u32::from_le_bytes(arg.try_into().unwrap());
-    if i >= u32::from_le_bytes(load(0)) {
+    let used = count();
+    if i as u64 >= used {
         return reject("Unknown index");
     }
-    let mut n = BASE + i;
     let mut out = Vec::new();
-    while n > 1 {
-        out.extend(load::<32>((n ^ 1) * 32));
-        n /= 2
+    path(segment(i / BASE), BASE + i % BASE, &mut out);
+    if used > BASE as u64 {
+        // Framing only. Legacy certificates start with CBOR, never this marker.
+        out.extend(b"NICE32");
+        path(TREE, SEGMENTS + i / BASE, &mut out);
     }
     unsafe {
         let len = data_certificate_size();

@@ -18,7 +18,7 @@ All paths below are under portal/ unless stated otherwise.
 | Sponsored publication | sponsor, autonomous/src, community/guard.rs and community/build.mjs |
 | Infrastructure | treasury/src, sol-relay, evm-relay, deployer |
 | Verification and integration | vault, independent, sdk |
-| Website version and branded HTML checksum | [Nice v0.5.3](portal/app/design/release-0.5.3.txt) |
+| Website version and branded HTML checksum | [Nice v0.5.4](portal/app/design/release-0.5.4.txt) |
 
 The optional proof prototype is not used by this website release. The checksum covers the branded HTML. The artwork-free review build produces different bytes.
 
