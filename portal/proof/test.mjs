@@ -3,6 +3,7 @@ import {site,log,owner,root,inspect,verifierId,digest} from './check.mjs';
 import {render,page,read} from './prepare.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
+process.chdir(import.meta.dirname);
 const checker='54awi-mqaaa-aaaab-ahita-cai'; // synthetic fixture only, never sent
 const m={format:'Nice.Web.1',release:1,previous:null,site,log,owner,checker,module:'1'.repeat(64),state:'2'.repeat(64),html:'3'.repeat(64),headers:'4'.repeat(64)};
 const r={manifest:m,root:root(m),receipt:{id:'0'.repeat(24)}};
@@ -28,6 +29,7 @@ if(fs.existsSync('../app/design/publish.sh')){
  const {html}=page(checker);
  assert.equal(html.match(/Check release 01 on ICP/g)?.length,1);
  assert(html.includes('href="https://'+checker+'.icp.net/"'));
+ assert(html.includes('Why Nice?')&&html.includes('href="#support"')&&html.includes('--paw:url('));
  assert(html.includes('id="guide"')&&html.includes('#readTreasury'));
  assert.equal(html.split('<script>')[1],read('../app/design/dist/index.html').split('<script>')[1]);
 }

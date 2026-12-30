@@ -5,12 +5,12 @@ import {build} from 'esbuild';
 import {site,verifierId} from './check.mjs';
 export const read=p=>fs.readFileSync(p,'utf8');
 export const hash=s=>createHash('sha256').update(s).digest('hex');
-export const baseline='0b920550874dfca6e264ff65d3197cb88546e98fbf8c8ab3d7df0bd932a441ac';
+export const baseline='23b7f93f4e75995319f36b9eaf3a110e31be65500e6f08a5c9bc25428dde9fc1';
 export const write=(p,v)=>fs.writeFileSync(p,v);
 export function page(checker){
  const dir='../app/design/',base=read(dir+'dist/index.html'),headers=read(dir+'dist/.ic-assets.json5');
  assert.equal(hash(base),baseline);
- assert.equal(hash(headers),'f3ccad4f95c935e49c61f841391c1a8f25164c23043ea9a103a980ab6b204130');
+ assert.equal(hash(headers),'c81c49860605fe942e4345bcad3902768e73b5bcb0c25bd646638836ce4ad97b');
  const link='<span><a href="https://'+verifierId(checker)+'.icp.net/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Check release 01 on ICP ↗</a></span>';
  const html=base.replace('<footer>','<footer>'+link);
  assert(html.includes(link)&&html.replace(link,'')===base&&html.split('<script>')[1]===base.split('<script>')[1]);
@@ -28,7 +28,7 @@ export function prepare(checker){
  return {html:hash(html),headers:hash(headers)};
 }
 export async function bundle(){
- const result=await build({entryPoints:['browser.mjs'],platform:'browser',format:'iife',target:'es2022',bundle:true,write:false,minify:true,legalComments:'eof'});
+ const result=await build({absWorkingDir:import.meta.dirname,entryPoints:['browser.mjs'],platform:'browser',format:'iife',target:'es2022',bundle:true,write:false,minify:true,legalComments:'eof'});
  const js=result.outputFiles[0].text;
  assert(!/sourceMappingURL|[a-z]:[\\/]+users|\/home\/|\/mnt\/|file:\/\/|appdata|documents[\\/]/i.test(js));
  return js;

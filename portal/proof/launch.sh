@@ -31,7 +31,7 @@ fi
 remote(){ curl -fsS --compressed --max-time 45 "https://$1.icp.net/" | sha256sum | cut -d' ' -f1; }
 if [[ ! -e plan.json ]];then
  old=$(remote "$web")
- tr -d '\r' < ../app/design/publish.sh | grep -E "^(expected|preDonation|preGuide|previous|prior)=$old$" >/dev/null || { echo 'Unrecognized live website. Stopping.';exit 1; }
+ tr -d '\r' < ../app/design/publish.sh | grep -E "^(expected|preSupport|preDonation|preGuide|previous|prior)=$old$" >/dev/null || { echo 'Unrecognized live website. Stopping.';exit 1; }
 fi
 if [[ "$1" == publish ]]; then
  [[ "$(icp identity principal)" == "$owner" ]] || { echo 'Check active identity.';exit 1; }
