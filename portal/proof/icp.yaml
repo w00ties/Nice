@@ -1,0 +1,6 @@
+canisters:
+  - name: nice_proof
+    recipe:
+      type: "@dfinity/static-site@v0.4.0"
+      configuration:
+        dir: dist

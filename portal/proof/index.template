@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nice · Release proof</title>
+<style>body{margin:0;background:#fffaeb;color:#201933;font:17px/1.5 system-ui}main{max-width:740px;margin:auto;padding:5vw 16px}
+section,header{background:white;border:2px solid;border-radius:12px;box-shadow:4px 4px #201933;padding:clamp(16px,4vw,32px);margin-bottom:24px}
+header{background:linear-gradient(110deg,#ffd8eb,#ff9cd3)}h1,h2{line-height:1.15;margin:12px 0}b,dt{font-size:14px;font-weight:800}dt{margin-top:16px}dd{margin:4px 0;overflow-wrap:anywhere;font:14px/1.6 monospace}
+button{background:#201933;color:white;padding:12px 16px;border:0;border-radius:6px;font:inherit;cursor:pointer;margin:5px 5px 0 0}button:disabled{opacity:.6}.match{color:#065532}.warn{color:#841432}a{color:#472277}</style>
+<main><header><b>NICE &nbsp; / &nbsp; WEBSITE RELEASE 01</b><h1 id="status">Verification pending</h1>
+<p>This checks what Nice serves now. It cannot inspect an already open tab or tell you whether the code is safe.</p>
+<button id="run">Check again</button><button id="save">Save proof</button></header>
+<section><h2>What ICP confirms</h2><p>The first receipt timestamps the publisher’s chosen fingerprints. A fresh check compares the website’s code, controllers and stored assets with that record.</p><dl id="live"></dl></section>
+<section><h2>First release</h2><p>Compare this fingerprint with a copy you obtained independently. Anyone can record a hash. The receipt alone cannot establish who approved it or whether the original setup was correct.</p><dl id="pins"></dl>
+<p><a href="https://dashboard.internetcomputer.org/canister/hy6rz-3qaaa-aaaae-qkxeq-cai" rel="noreferrer">Website on ICP ↗</a> · <a href="https://dashboard.internetcomputer.org/canister/grtpc-iyaaa-aaaaa-qh5aq-cai" rel="noreferrer">Evidence log ↗</a></p>
+<p>Save the proof and bookmark this separate address. Treat a new checker address as a new trust decision. A later legitimate release will also differ. This checker is independently hosted and may itself be updated.</p></section></main>
+<script type="application/json" id="record">RECORD_JSON</script><script src="/check.js"></script></html>

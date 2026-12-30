@@ -18,6 +18,7 @@ All paths below are under portal/ unless stated otherwise.
 | Sponsored publication | sponsor, autonomous/src, community/guard.rs and community/build.mjs |
 | Infrastructure | treasury/src, sol-relay, evm-relay, deployer |
 | Verification and integration | vault, independent, sdk |
+| Website release proof | proof/README.md, proof/check.mjs and proof/verify.mjs |
 
 ## Local review
 
