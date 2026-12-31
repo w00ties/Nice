@@ -100,7 +100,7 @@ function receipt(e,root){
  ok(e.root===root,'Evidence is for another registration');
  if(e.format==='Nice-ICP-1'){
   const {format,canisterId,id,path,certificate}=e;
-  ok(/^[a-z0-9-]{5,64}$/.test(canisterId)&&/^[0-9a-f]{24}$/.test(id)&&/^[0-9a-f]{1152}$/.test(path)&&base64.decode(certificate).length>0,'Invalid ICP evidence');
+  ok(/^[a-z0-9-]{5,64}$/.test(canisterId)&&/^[0-9a-f]{24}$/.test(id)&&typeof path==='string'&&(path.length===1152||path.length===2048)&&/^[0-9a-f]+$/.test(path)&&base64.decode(certificate).length>0,'Invalid ICP evidence');
   return {format,root,canisterId:str(canisterId),id:str(id),path:str(path),certificate:str(certificate)};
  }
  const {asset,id,block}=e.observation;
