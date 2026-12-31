@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {progress,totals} from './counter.js';
+const batches=[[],['a','b'],['b','c'],['d']];
+const read=async n=>batches[n];
+assert.deepEqual(await totals([0,0,0,0],read),{all:0,chains:[0,0,0,0]});
+assert.deepEqual(await totals([3,2,1,2],read),{all:2,chains:[4,3,2,3]});
+assert.deepEqual(await totals([3,3,3,3],read),{all:4,chains:[4,4,4,4]});
+assert.throws(()=>progress('ICP SOL ETH BTC; State { Job { done: 1,'));
+assert.rejects(totals([1,1,1,1],async()=>{throw Error('offline')}));
+console.log('Passed empty, partial, duplicate, complete and error cases');

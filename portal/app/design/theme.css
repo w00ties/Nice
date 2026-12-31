@@ -153,3 +153,5 @@ nav a[href="#support"]:after{transform:scaleX(-1)}
 @media(max-width:380px){header nav{gap:0}nav a{font-size:12px;padding-inline:1px}nav a[href="#support"]:before,nav a[href="#support"]:after{width:14px;height:15px}}
 @media(max-width:350px){header nav{justify-content:center;column-gap:9px;row-gap:5px}nav a[href="#support"]{gap:6px;padding:3px 0}}
 @media(prefers-reduced-motion:reduce){nav a[href="#support"]{--paw:asset(paw.png)}}
+
+#publicationStats{max-width:64rem;margin:1rem auto;padding:1rem 1.25rem;border:2px solid #211936;border-radius:10px;background:#fffdf7;color:#211936}#publicationStats summary{cursor:pointer;font-weight:700}#publicationStats strong{display:inline-block;background:#ffcae6;border-radius:6px;padding:.2em .6em;margin-right:.4em;font-size:1.2em}#publicationStats output{display:inline-block;margin:.5em 0;font-size:.9rem}

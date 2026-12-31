@@ -490,3 +490,6 @@ $('prefs').onsubmit=e=>{
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeunload',e=>{if(busy||rows.length){e.preventDefault();e.returnValue=''}});
 route();
+
+import {mount as mountPublicationStats} from './counter.js';
+mountPublicationStats();
