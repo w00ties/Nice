@@ -29,7 +29,9 @@ export function board(id,transport){
  }
  return {
   async status(){
-   const b=await call('status');ok(b.length===8);
+   const b=await call('status');
+   if(b.length===4&&view(b).getUint32(0)===0x4f50454e)return 'open';
+   ok(b.length===8);
    const cutoff=view(b).getUint32(0);
    ok(!cutoff||cutoff===view(b).getUint32(4));
    return cutoff;

@@ -20,11 +20,9 @@ export async function live(){
  const agent=await HttpAgent.create({host:'https://icp-api.io',retryTimes:1});
  const worker=Actor.createActor(()=>IDL.Service({status:IDL.Func([],[IDL.Text],['query'])}),{agent,canisterId:'4iqnt-ayaaa-aaaag-azmza-cai'});
  const jobs=progress(await worker.status());
- // Batch 1 contains the single public launch test. Avoid an update call for it.
  let fetched=0;
  let sponsor;
  return totals(jobs,async n=>{
-  if(n===1)return ['c4b94e848fbae2d58e9b89415d154d53ad1d257fee3e903d836c69a9182a3fab44d067dbc051bef81644aa824cf685ac02ca9a9990ed51d4410c28471e7b508e'];
   if(batches.has(n))return batches.get(n);
   if(++fetched>32)throw Error('continue');
   sponsor??=await connect('f3sms-niaaa-aaaad-qmseq-cai');

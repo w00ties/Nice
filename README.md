@@ -4,6 +4,12 @@ Nice records evidence that a wallet authorized a recovery key before a future ne
 
 A record cannot move funds, adjudicate ownership or guarantee recognition by a network. The public commitment alone cannot answer a recovery challenge. Keep the backup and password separate. Never enter a wallet seed phrase.
 
+## Registration and public claims
+
+Direct Bitcoin, Ethereum and Solana commitments are written on their respective networks. The separate ICP claims board is optional. Its 100 submissions per UTC day and 4,096 lifetime slots apply only to public recovery claims. A full board would prevent new posts there. It would leave existing chain records and local proof generation intact. The board stores untrusted submissions, so spam can consume slots.
+
+The [v0.5.8 candidate](portal/app/design/release-0.5.8.txt) allows each claimant to supply their network's cutoff. Independently confirm the cutoff and whether the network requests public disclosure. Publishing a claim does not complete recovery. Keep your encrypted backup, password and evidence. A source update alone does not deploy the website or upgrade the board.
+
 ## Review the code
 
 All paths below are under portal/ unless stated otherwise.
@@ -18,7 +24,7 @@ All paths below are under portal/ unless stated otherwise.
 | Sponsored publication | sponsor, autonomous/src, community/guard.rs and community/build.mjs |
 | Infrastructure | treasury/src, sol-relay, evm-relay, deployer |
 | Verification and integration | vault, independent, sdk |
-| Website version and branded HTML checksum | [Nice v0.5.7](portal/app/design/release-0.5.7.txt) |
+| Previous website release and branded HTML checksum | [Nice v0.5.7](portal/app/design/release-0.5.7.txt) |
 
 The optional proof prototype is not used by this website release. The checksum covers the branded HTML. The artwork-free review build produces different bytes.
 

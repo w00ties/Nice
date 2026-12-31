@@ -39,7 +39,7 @@ export function sponsorUI({cfg,id,file,download,on,btn,panel,esc,$,back,note}){
   $('joinBatch').disabled=!!n||!active;
   if(!n){out.textContent=active?'No queue entry found.':'New submissions are paused.';return}
   if(!record){
-   out.textContent='Batch #'+n+' · queued. Expected seal '+new Date(deadline/1e6).toLocaleString()+'. Return later to download each confirmed receipt.';return;
+   out.textContent='Batch #'+n+' · queued. Expected seal '+new Date(deadline/1e6).toLocaleString()+'. You can close this page. Keep your backup and public record. Publication is still pending. Return after this time to check the batch and save your receipts.';return;
   }
   out.innerHTML='<h3>Batch #'+n+' · '+record.path.count+' commitments</h3><code>'+esc(record.root)+'</code><p>Archive checks use the supplied evidence. Preserve independent checkpoints for finality and timing.</p>'+btn('savePath','Save inclusion path','plain');
   on('savePath',()=>download('Nice-path-'+n+'.json',record));
@@ -61,7 +61,7 @@ export function sponsorUI({cfg,id,file,download,on,btn,panel,esc,$,back,note}){
     const data={record,evidence};
     const archive=pack(file,data,proof),report=await check(archive);
     ok(report.asset===c);
-    row.innerHTML='<h3>'+c+' · proof checked locally</h3><p>'+esc(report.lines.find(l=>l.startsWith('Solana'))||'Check against an independent checkpoint.')+'</p><code>'+esc(evidence.id??evidence.observation.id)+'</code>'+btn('keep'+suffix,'Save '+c+' archive','primary wide')+btn('ref'+suffix,'Save '+c+' evidence for claims','plain wide');
+    row.innerHTML='<h3>'+c+' · proof checked locally</h3><p>Save the archive and evidence below. Keep your encrypted backup and store the password separately. No public claim is needed now.</p><p>'+esc(report.lines.find(l=>l.startsWith('Solana'))||'Check against an independent checkpoint.')+'</p><code>'+esc(evidence.id??evidence.observation.id)+'</code>'+btn('keep'+suffix,'Save '+c+' archive','primary wide')+btn('ref'+suffix,'Save '+c+' evidence for claims','plain wide');
     on('keep'+suffix,()=>download('Nice-'+n+'-'+c+'.archive.json',archive));
     on('ref'+suffix,()=>download('Nice-'+n+'-'+c+'.evidence.json',data));
    }

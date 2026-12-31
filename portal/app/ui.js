@@ -242,7 +242,7 @@ function extraPublish(root){
  if(target){
   const save=async()=>{
    const id=val('icId'),e=await receiptICP(target,root,id);
-   evidence=e;if(communityBatch)return communityDone(e);download('ICP-'+id+'.evidence.json',e);note('Certificate checked. Preserve the evidence and an independent pre-migration checkpoint.');
+   evidence=e;if(communityBatch)return communityDone(e);download('ICP-'+id+'.evidence.json',e);note('Registered on ICP. Check that the evidence downloaded. Keep it with your encrypted backup and save the password separately. You can finish now.');
   };
   on('readIC',save);
   $('submitIC').disabled=attempted;
@@ -359,7 +359,7 @@ function publish(){
 }
 function done(){if(communityBatch)return communityDone(evidence);
  const e=evidence;
- panel('<small>DIRECT REGISTRATION</small><h2>Chain inclusion confirmed</h2><p>Two providers agreed on the '+names[e.observation.asset]+' transaction. Download the evidence and preserve an independent checkpoint before any suspected compromise.</p><pre>'+esc(JSON.stringify(e.observation,null,2))+'</pre>'+
+ panel('<small>DIRECT REGISTRATION</small><h2>Registration confirmed</h2><p><strong>Last step — download your chain evidence.</strong> Keep it with your encrypted backup. Store the password separately. Then you can finish. No public claim is needed now.</p><p>Two providers agreed on the '+names[e.observation.asset]+' transaction. Download the evidence and preserve an independent checkpoint before any suspected compromise.</p><pre>'+esc(JSON.stringify(e.observation,null,2))+'</pre>'+
  btn('proof','Download chain evidence ↓','primary wide')+btn('public','Download public record ↓','plain')+
  vaultBtns()+'<div class="rule"></div><h3>Optional multichain backup</h3><p>Submitting shares the transaction ID, publisher and root with your configured observer. A separate publisher must fund and sign each additional anchor.</p>'+
  '<div class="actions">'+btn('notify','Submit reference')+btn('path','Check mirrors')+'</div><div id="mirrors"></div>'+btn('again','Finish & clear this session','plain'));

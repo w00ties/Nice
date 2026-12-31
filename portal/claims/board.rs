@@ -1,7 +1,5 @@
 #[link(wasm_import_module = "ic0")]
 extern "C" {
-    fn msg_caller_size() -> u32;
-    fn msg_caller_copy(dst: u32, offset: u32, size: u32);
     fn msg_arg_data_size() -> u32;
     fn msg_arg_data_copy(dst: u32, offset: u32, size: u32);
     fn msg_reply_data_append(src: u32, size: u32);
@@ -45,7 +43,6 @@ const DATA: u32 = 6 * 65536;
 const MAX: usize = 196608;
 #[link(wasm_import_module = "ic0")]
 extern "C" {
-    fn is_controller(p: u32, n: u32) -> u32;
     fn stable_size() -> u32;
     fn canister_cycle_balance128(p: u32);
 }
@@ -82,56 +79,24 @@ fn entry(i: u32) -> u32 {
 pub extern "C" fn init() {
     unsafe { assert_eq!(stable_grow(6), 0) }
 }
-// The first incident cutoff is immutable. A controller may pause and resume.
-#[export_name = "canister_update configure"]
-pub extern "C" fn configure() {
-    let mut caller = [0u8; 29];
-    unsafe {
-        let n = msg_caller_size();
-        if n > 29 {
-            return reject("Invalid caller");
-        }
-        msg_caller_copy(caller.as_mut_ptr() as _, 0, n);
-        if is_controller(caller.as_ptr() as _, n) != 1 {
-            return reject("Controller only");
-        }
-    }
-    let Some(b) = input(4) else {
-        return reject("Expected cutoff");
-    };
-    let Ok(bytes) = <[u8; 4]>::try_from(b.as_slice()) else {
-        return reject("Expected 4 bytes");
-    };
-    let cutoff = u32::from_be_bytes(bytes);
-    if cutoff != 0 {
-        if cutoff as u64 > unsafe { time() } / 1_000_000_000 || (num(4) != 0 && num(4) != cutoff) {
-            return reject("Invalid or changed cutoff");
-        }
-        put(4, &bytes);
-    }
-    put(0, &bytes);
-    reply(&bytes)
-}
+// Per-claim dates are assertions. Keep legacy stable offsets unchanged.
 #[export_name = "canister_update status"]
 pub extern "C" fn status() {
-    reply(&load::<8>(0))
+    reply(b"OPEN")
 }
 #[export_name = "canister_update publish"]
 pub extern "C" fn publish() {
-    let cutoff = num(0);
-    if cutoff == 0 {
-        return reject("Public claims closed");
-    }
     let Some(b) = input(MAX + 68) else {
         return reject("Claim too large");
     };
     if b.len() < 39000
-        || b[..4] != load::<4>(0)
         || !b[68..].starts_with(br#"{"format":"Nice-public-claim-1","#)
     {
         return reject("Invalid envelope");
     }
     let now = unsafe { time() };
+    let cutoff = u32::from_be_bytes(b[..4].try_into().unwrap());
+    if cutoff == 0 || cutoff as u64 > now / 1_000_000_000 { return reject("Invalid cutoff"); }
     let count = num(8);
     let day = (now / 86_400_000_000_000) as u32;
     let used = if num(12) == day { num(16) } else { 0 };

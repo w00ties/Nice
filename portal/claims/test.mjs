@@ -30,15 +30,9 @@ function call(m,b){
 }
 const transport=Object.fromEntries(['fetch','status','search','publish'].map(m=>[m,b=>call(m,b)]));
 const api=board('mock',transport);
-assert.equal(await api.status(),0);
-assert.throws(()=>call('publish',[]),/closed/);
-const set=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n);call('configure',b)};
+assert.equal(await api.status(),'open');
+assert.throws(()=>call('publish',[]),/envelope/);
 const cutoff=1650000000;
-assert.throws(()=>set(cutoff),/Controller/);
-controller=true;
-assert.throws(()=>set(1800000000),/cutoff/);
-set(cutoff);assert.throws(()=>set(cutoff-1),/cutoff/);
-assert.equal(await api.status(),cutoff);
 const key=ed25519.keygen(),wallet=base58.encode(key.publicKey),network=net.SOL;
 const [m]=await work({op:'prepare',wallets:[{wallet,network}]});
 const password='TEST ONLY · password';
@@ -61,16 +55,17 @@ await assert.rejects(historyCheck({},b,'wrong',cutoff,block));
 await assert.rejects(historyCheck({},b,root,cutoff+1,block));
 for(const patch of [{replacement:''},{cutoff:cutoff-1},{box:file.box},{proof:{...b.proof,signature:'AA=='}}])await assert.rejects(verifyPublic({...b,...patch}));
 assert.equal(await api.publish(b),0);
-const other=await publicClaim(file,password,statement(network,wallet,'',cutoff),receipt);
+const other=await publicClaim(file,password,statement(network,wallet,'',cutoff-1),receipt);
 assert.equal(await api.publish(other),1);
 await boot();
 assert.deepEqual((await api.search(network,wallet)).map(r=>r.id),[1,0]);
 assert.deepEqual(await api.get(0,digest(b)),b);
 await assert.rejects(api.get(1,digest(b)));
 await verifyPublic(await api.get(1,digest(other)));
-set(0);await assert.rejects(api.publish(b),/closed/);
+assert.equal(await api.status(),'open');
+for(const cutoff of [0,1800000000])await assert.rejects(api.publish({...b,cutoff}),/cutoff/);
 assert.equal((await api.search(network,wallet)).length,2);
-console.log('PASS: closed launch, cutoff, real SLH proofs, competing records, restart, links, trusted Bitcoin inclusion and tampering');
+console.log('PASS: open board, cutoff, real SLH proofs, competing records, restart, links, trusted Bitcoin inclusion and tampering');
 
 const {pack,check}=await import('../vault/format.js');
 const bundle=pack(file,receipt);

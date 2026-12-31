@@ -6,10 +6,10 @@ const iso=t=>new Date(t*1000).toISOString();
 export function claims({cfg,names,$,val,on,act,panel,btn,field,upload,read,note,compute,download,esc}){
  const api=board(cfg.claims);
  const network=id=>'<label>Wallet network<select id="'+id+'">'+Object.keys(net).map(a=>'<option value="'+a+'">'+names[a]+'</option>').join('')+'</select></label>';
- const warning='<div class="note warn"><strong>Only publish if your network requests public proof.</strong> A change to post-quantum signatures does not automatically require a public claim. Check the official migration instructions and cutoff first. To publish just the commitment, use <a href="#create">Register</a>.</div>';
+ const warning='<div class="claimAlert"><strong>Already registered? You can stop here.</strong><p>Keep your encrypted backup, password and receipt. Store the password separately. Wait until your wallet network explicitly asks for public proof and publishes a cutoff date.</p><b>Posting is permanent.</b> Anyone can link your wallet, signature and recovery claim. Nice cannot move funds or approve recovery.</div>';
  const home='<p><a href="#claims">All claims and tools</a></p>';
  const link=(i,b)=>'#claims/'+i+'/'+digest(b);
- async function show(b,i,expected){
+ async function show(b,i,expected,submitted=false){
   await compute({op:'check-public',file:b});
   if(expected)ok(hexOf(walletIndex(b.network,b.wallet))===expected,'This entry was indexed under a different wallet.');
   const e=b.evidence.record?b.evidence.evidence:b.evidence,ic=e.format==='Nice-ICP-1',o=e.observation;
@@ -17,6 +17,7 @@ export function claims({cfg,names,$,val,on,act,panel,btn,field,upload,read,note,
   const published=i!==undefined;
   const url=published?new URL(link(i,b),location.href).href:'';
   panel('<small>HISTORICAL CONTROL</small><h2>'+(published?'Claim #'+i:'Claim review')+'</h2>'+
+   (submitted?'<div class="claimAlert" role="status"><strong>Claim posted. Save your proof below.</strong><p>Your claim is public. Save the link and download the proof. Keep your encrypted backup and password. Follow your network’s instructions for the next step. No funds have moved.</p></div>':'')+
    '<div class="note">Recovery signature and wallet declaration match the commitment.</div><p>History and cutoff are unchecked. A valid signature alone does not establish ownership or transfer funds.</p>'+
    row('Original wallet · '+b.network,display(b.network,b.wallet))+row('Nominated replacement · control unverified',display(b.network,b.replacement))+
    row('Claimed migration cutoff (UTC)',iso(b.cutoff))+row('Registration root',b.record.pin.root)+
@@ -43,13 +44,15 @@ export function claims({cfg,names,$,val,on,act,panel,btn,field,upload,read,note,
   },'Checking historical evidence…');
   if($('postClaim'))on('postClaim',async()=>{
    ok(val('ack')==='PUBLISH MY CLAIM','Type PUBLISH MY CLAIM to confirm.');
-   ok(await api.status()===b.cutoff,'Board closed or cutoff mismatch.');
+   const mode=await api.status();ok(mode==='open'||mode===b.cutoff,'Posting unavailable. Keep your files and try again later.');
    ok(confirm('Have you confirmed your network requests a public claim for migration? Permanently reveal this wallet, signed declaration, opening and evidence? This does not move funds.'),'Cancelled.');
    $('postClaim').disabled=true;
    let slot;
    try{slot=await api.publish(b)}catch{throw Error('Publication uncertain. Search this wallet before retrying.')}
    history.replaceState(null,'',link(slot,b));
-   await show(await api.get(slot,digest(b)),slot);
+   let saved;
+   try{saved=await api.get(slot,digest(b))}catch{throw Error('Board returned claim #'+slot+'. Could not reload it. Save this URL and check it before posting again.')}
+   await show(saved,slot,undefined,true);
   },'Submitting public claim…');
  }
  async function search(n,w){
@@ -72,20 +75,23 @@ export function claims({cfg,names,$,val,on,act,panel,btn,field,upload,read,note,
   return act(async()=>show(await api.get(+route[1],route[2]),+route[1]),'Loading and verifying the public signature…');
  }
  panel('<small>PUBLIC RECOVERY</small><h2>Post-quantum migration</h2>'+warning+
-  '<p>Public posting starts closed. An open board does not mean every network is migrating or accepts Nice claims.</p>'+
-  (cfg.claims?btn('openClaim','Check board and prepare claim','primary wide')+'<div id="compose"></div><h3>Search by original wallet</h3><p class="sub">Search sends a deterministic wallet hash to ICP. Anyone can search a known address.</p>'+network('searchNet')+field('searchAddr','Wallet address')+btn('findClaim','Search public claims','wide')+'<div id="matches"></div>':'<p class="note">Public posting is disabled in this build.</p>')+
+  '<p>Only here to register? <a href="#create">Register a commitment</a>. You do not need to post a claim.</p>'+
+  (cfg.claims?btn('openClaim','My network requested proof — prepare a claim','primary wide')+'<div id="compose"></div><h3>Search by original wallet</h3><p class="sub">Search sends a deterministic wallet hash to ICP. Anyone can search a known address.</p>'+network('searchNet')+field('searchAddr','Wallet address')+btn('findClaim','Search public claims','wide')+'<div id="matches"></div>':'<p class="note">Public posting is disabled in this build.</p>')+
   '<h3>Review a saved public proof</h3>'+upload('claimFile','Public claim JSON only')+btn('reviewClaim','Check signature locally','wide'));
  on('reviewClaim',async()=>show(await read('claimFile')));
  if(!cfg.claims)return;
  on('findClaim',()=>search(net[val('searchNet')],val('searchAddr')));
  on('openClaim',async()=>{
   $('compose').replaceChildren();
-  const cutoff=await api.status();
-  ok(cutoff,'Posting is closed. You can still register a commitment while your wallet signatures are trusted. Keep your backup private.');
-  $('compose').innerHTML='<h3>Prepare a public claim</h3><p>Board cutoff · '+iso(cutoff)+'</p><p>Use a direct or sponsored receipt with the original backup. This discloses the selected wallet signature, opening, registration and transaction details. Other registrations in the same backup may become linkable. Never enter a wallet seed.</p>'+
+  const mode=await api.status();
+  ok(mode,'Posting unavailable on this board. You can still register a commitment while your wallet signatures are trusted. Keep your backup private.');
+  $('compose').innerHTML='<h3>Prepare a public claim</h3>'+(mode==='open'?'<p>Enter the deadline for eligible registrations from your network’s official instructions. If you cannot find it, wait. Nice does not set or confirm this date.</p>'+field('networkCutoff','Official cutoff in UTC (YYYY-MM-DDTHH:mm:ssZ)'):'<p>Board cutoff '+iso(mode)+'</p>')+'<p>Use a direct or sponsored receipt with the original backup. This discloses the selected wallet signature, opening, registration and transaction details. Other registrations in the same backup may become linkable. Never enter a wallet seed.</p>'+
    network('claimNet')+field('claimAddr','Registered wallet')+field('replacement','Optional replacement on the same network')+
    upload('backupClaim','Encrypted Nice backup')+upload('receiptClaim','Direct or sponsored chain evidence')+field('passClaim','Backup password','password')+btn('generateClaim','Generate locally and review','primary wide');
   on('generateClaim',async()=>{
+   const stamp=mode==='open'?val('networkCutoff'):'';
+   const cutoff=mode==='open'?Date.parse(stamp)/1000:mode;
+   if(mode==='open')ok(Number.isInteger(cutoff)&&cutoff>0&&iso(cutoff).replace('.000Z','Z')===stamp&&cutoff<=Date.now()/1000,'Enter an official UTC cutoff that has already passed, for example 2025-01-01T00:00:00Z.');
    const password=$('passClaim').value;$('passClaim').value='';
    const s=statement(net[val('claimNet')],val('claimAddr'),val('replacement'),cutoff);
    const b=await compute({op:'public-claim',file:await read('backupClaim'),challenge:s,response:await read('receiptClaim'),password});
