@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {evidence} from '../readers.js';
+const id='0x'+'a'.repeat(64),block='0x'+'b'.repeat(64),from='0x'+'1'.repeat(40),to='0x'+'2'.repeat(40);
+const spec={from,to,value:'0x0',data:'0xe3ce094d'+'3'.repeat(128)};
+const t={from,to:'0x'+'4'.repeat(40),chainId:'0x1',hash:id,value:'0x0',blockNumber:'0x1',blockHash:block,transactionIndex:'0x0',type:'0x2'};
+const l={transactionHash:id,blockHash:block,address:to,data:'0x'+spec.data.slice(10),topics:['0xd4cebf902bc5a93f89fc70c15dca1327ca93c452fecfcdf8756a39ffbb61c04e','0x'+from.slice(2).padStart(64,'0')]};
+const run=(logs,type='0x2')=>evidence('ETH',spec,id,async m=>({eth_chainId:'0x1',eth_getTransactionByHash:{...t,type},eth_getTransactionReceipt:{...t,status:'0x1',transactionHash:id,logs},eth_getBlockByNumber:{hash:block,number:'0x1',transactions:[id],timestamp:'0x67748580'}}[m]));
+for(const type of ['0x2','0x4'])assert.equal((await run([l],type)).block,block);
+for(const logs of [[],[l,l],[{...l,removed:true}],[{...l,data:'0x00'}],[{...l,address:from}],[{...l,topics:[l.topics[0],block]}]])await assert.rejects(run(logs));
+await assert.rejects(run([l],'0x1'));
+console.log('Route validation passed');

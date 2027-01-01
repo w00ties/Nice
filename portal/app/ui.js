@@ -271,6 +271,7 @@ function publish(){
  '<div class="note warn">Real mainnet transaction. Check every field before approval. If you already submitted, verify the existing transaction below.</div>'+
  (asset==='SOL'?'<p class="sub">Your wallet fills this after you approve the publication transaction. Already approved? Search the last 100 transactions. Both providers will see the publisher address.</p>'+btn('findSol','Find existing transaction'):'')+
  field('txid',asset==='SOL'?'Transaction signature':'Transaction ID','text',savedSol?.id||'')+btn('verify','Verify on two providers','primary wide')+
+ (communityBatch?'':btn('manualCheck','Check it myself & continue','plain wide')+'<div id="manualReview"></div>')+
  '<p class="sub">Use Settings for network providers. Wait for '+(asset==='BTC'?'six confirmations':'finality')+'. You can return later with your backup and transaction ID.</p>'+btn('again','Start another order','plain'));
  pick(publish);offerSponsor();
  const readiness=()=>{
@@ -289,6 +290,22 @@ function publish(){
  $('txid').oninput=readiness;
  const address=()=>asset==='BTC'?'':val('publisher');
  const plan=()=>spec(asset,root,address(),cfg.contract);
+ if($('manualCheck'))on('manualCheck',()=>{
+  const id=val('txid'),publisher=address(),request=plan();
+  ok(asset==='ETH'?/^0x[a-f0-9]{64}$/.test(id):asset==='BTC'?/^[a-f0-9]{64}$/.test(id):/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(id),'Enter the transaction ID from your wallet history first.');
+  const link=({ETH:'https://etherscan.io/tx/',BTC:'https://mempool.space/tx/',SOL:'https://explorer.solana.com/tx/'})[asset]+id;
+  const details=asset==='ETH'?'<p>Check that the transaction succeeded and is finalized. In Logs, find the Committed event from this contract. Compare its publisher and both data words in order. A wallet may route through a different destination.</p><code>'+esc(request.to)+'</code><p>Publisher</p><code>'+esc(request.from)+'</code><p>High and low words</p><code>0x'+root.slice(0,64)+'</code><code>0x'+root.slice(64)+'</code>':
+   asset==='BTC'?'<p>Check six confirmations and compare the zero-value OP_RETURN script.</p><code>'+request.script+'</code>':'<p>Check finalized success, signer and exact memo.</p><code>'+esc(request.signer)+'</code><code>'+request.memo+'</code>';
+  $('manualReview').innerHTML='<h3>Check the transaction yourself</h3><a href="'+link+'" target="_blank" rel="noopener noreferrer">Open transaction in explorer ↗</a>'+details+'<p>Opening the explorer shares your transaction ID with it. You can also use your own node.</p><div class="note warn">This saves a reference only. Nice has not checked inclusion. Keep your encrypted backup and verify later to get chain evidence.</div>'+btn('manualContinue','I checked the details · Continue','wide');
+  on('manualContinue',()=>{
+   ok(id===val('txid')&&publisher===address()&&root===file.pin.root,'Details changed. Check again.');
+   const record=inspect(file),reference={format:'Nice-manual-reference-1',verified:false,asset,id,publisher,root,request};
+   panel('<small>DIRECT REGISTRATION</small><h2>Save your records</h2><p>Manually reviewed. Chain verification is pending. Save both files and keep your encrypted backup. Return with your backup and this transaction ID to verify later. Do not send another transaction.</p><code>'+id+'</code>'+btn('saveRef','Download manual reference','primary wide')+btn('public','Download public record','plain wide')+btn('again','Finish & clear session','plain'));
+   on('saveRef',()=>download(reference.asset+'.manual-reference.json',reference));
+   on('public',()=>download('Nice-public.json',record));
+   on('again',()=>{reset();start()});
+  });
+ });
  const fillId=id=>{
   $('txid').value=id;
   if(asset==='SOL')solReceipt={root,publisher:address(),id};

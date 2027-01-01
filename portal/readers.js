@@ -76,7 +76,7 @@ export async function evidence(asset,spec,id,call,window){
   }else{
    // A delegated wallet can call Nice internally. Prove the exact event,
    // never infer execution from bytes embedded in a wallet batch.
-   assert(!window&&t.type==='0x4'&&spec.value==='0x0'&&/^0xe3ce094d[0-9a-f]{128}$/.test(spec.data),'Unexpected Ethereum destination or unsupported wallet route.');
+   assert(!window&&['0x2','0x4'].includes(t.type)&&spec.value==='0x0'&&/^0xe3ce094d[0-9a-f]{128}$/.test(spec.data),'Unexpected Ethereum destination or unsupported wallet route.');
    const publisher='0x'+spec.from.slice(2).toLowerCase().padStart(64,'0');
    const topic='0xd4cebf902bc5a93f89fc70c15dca1327ca93c452fecfcdf8756a39ffbb61c04e';
    assert(Array.isArray(r.logs)&&r.logs.filter(l=>!l.removed&&l.address?.toLowerCase()===expected&&
@@ -156,7 +156,7 @@ export function providers(asset,urls){
    if(!res.ok)unavailable(label+' returned HTTP '+res.status);
    if(asset==='BTC')return method.endsWith('/utxo')||method==='/fee-estimates'||method.startsWith('/tx/')&&!method.endsWith('/hex')?res.json():(await res.text()).trim();
    const x=await res.json();
-   if(asset==='ETH'&&method==='eth_getCode'&&x?.error?.code===-32000&&/historical state .*not available|missing trie node|state is pruned/i.test(x.error.message))
+   if(asset==='ETH'&&method==='eth_getCode'&&x?.error?.code===-32000&&/state not available: historical state|historical state .*not available|missing trie node|state is pruned/i.test(x.error.message))
     unavailable(label+' cannot read historical state for this block. Choose an archive RPC in Settings.');
    if([-32601,429,403,-32005].includes(x?.error?.code))unavailable(label+' unavailable (RPC '+x.error.code+')');
    assert(!x.error,label+' failed (RPC '+Number(x.error?.code)+'). Check provider support in Settings.');assert(x.id===1&&x.jsonrpc==='2.0'&&!x.error&&Object.hasOwn(x,'result'));return x.result;
